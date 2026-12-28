@@ -1,0 +1,51 @@
+\chapter*{Приложение А. Пример конфигурации эксперимента}
+\addcontentsline{toc}{chapter}{Приложение А. Пример конфигурации эксперимента}
+
+Ниже приведён сокращённый пример YAML-конфигурации пилотного запуска. Значения пространства поиска в примере демонстрационные и должны быть сверены с каталогом параметров конкретной установленной версии SCIP.
+
+\begin{lstlisting}[language=Python,caption={Пример YAML-конфигурации пилотного эксперимента}]
+name: "SCIP parameter tuning - pilot"
+seed: 42
+
+tasks:
+  source: "data/raw"
+  limit: 20
+  sample_seed: 42
+  split_file: "data/splits/train.csv"
+
+evaluation:
+  time_limit: 300
+  memory_limit_mb: 4096
+  threads: 1
+
+solvers:
+  - name: "SCIP"
+    class: "ScipSolver"
+    repetitions: 3
+    parameters:
+      presolving/maxrounds: [0, 5, 10]
+      heuristics/coefdiving/freq: [-1, 5, 10]
+      branching/preferbinary: [false, true]
+
+output:
+  format: "sqlite"
+  path: "data/results/pilot.sqlite"
+\end{lstlisting}
+\clearpage
+Пример команды подготовки данных:
+\begin{lstlisting}[language=bash,caption={Подготовка MIPLIB и метаданных}]
+python scripts/download_miplib.py
+python scripts/prepare_dataset.py \\
+  --family-csv data/metadata/miplib2017_groups.csv
+\end{lstlisting}
+
+Пример запуска тестов и эксперимента:
+\begin{lstlisting}[language=bash,caption={Проверка проекта и запуск эксперимента}]
+python -m pip install -e ".[dev,scip,highs]"
+python -m pytest -q
+python experiments/run_grid.py \\
+  --config experiments/configs/baseline.yaml \\
+  --method grid
+\end{lstlisting}
+
+Параметры, ограничивающие ресурсы, задаются в разделе \code{evaluation}, а не включаются в словарь оптимизируемых значений. При изменении версии SCIP пример пространства поиска должен быть перепроверен.

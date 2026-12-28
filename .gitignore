@@ -1,29 +1,44 @@
-# Byte-compiled / optimized / DLL files
+# Python
 __pycache__/
 *.py[cod]
 *$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
 
-# Virtual environments
+# Virtual environments and local secrets
 .venv/
 venv/
-.env/
+.env
+.env.*
+!.env.example
 
-# Local data (do not commit raw datasets or experiment outputs)
+# Local datasets and experiment outputs
+# ! Keep only manifests and small, explicitly committed fixtures in Git.
 data/raw/
+data/downloads/
+data/processed/*
+!data/processed/features.csv
+!data/processed/inventory.csv
+data/splits/*
+!data/splits/*.csv
+!data/splits/*.json
 data/results/
+models/
 
 # Jupyter
 .ipynb_checkpoints/
 
-# OS / editor
-.DS_Store
-.idea/
-.vscode/
-
-# Logs
+# Logs and temporary files
 *.log
+*.tmp
+*.swp
+*.swo
+*~
 
-# LaTeX build artifacts
+# LaTeX auxiliary files
 *.aux
 *.fdb_latexmk
 *.fls
@@ -45,14 +60,12 @@ data/results/
 *.bak
 *.bak*
 
-# PDF output
+# Generated PDFs and build folders
 *.pdf
+artifacts/
+build/
 
-# OS files
+# Operating systems and IDEs
 .DS_Store
 Thumbs.db
-
-# Editor
-*.swp
-*.swo
-*~
+.idea/

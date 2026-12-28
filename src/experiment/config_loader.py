@@ -19,7 +19,7 @@ def load_config(yaml_path: str) -> dict[str, Any]:
     """
 
     abs_yaml_path = os.path.abspath(yaml_path)
-    with open(abs_yaml_path, "r", encoding="utf-8") as f:
+    with open(abs_yaml_path, encoding="utf-8") as f:
         config = yaml.safe_load(f)
 
     if not isinstance(config, dict):

@@ -1,0 +1,43 @@
+\usepackage{graphicx}
+\graphicspath{{images/}}
+\usepackage{float}
+\usepackage{booktabs,tabularx,longtable,multirow,array}
+\usepackage{siunitx}
+\sisetup{output-decimal-marker={,},group-separator={\,},per-mode=symbol}
+\usepackage{enumitem}
+\setlist{nosep,leftmargin=1.25cm}
+\renewcommand{\labelenumi}{\arabic{enumi})}
+\renewcommand{\labelenumii}{\alph{enumii})}
+
+\usepackage{xcolor}
+\definecolor{codebackground}{RGB}{247,247,244}
+\definecolor{codecomment}{RGB}{70,120,75}
+\definecolor{codekeyword}{RGB}{50,65,145}
+\usepackage{listings}
+\lstset{
+  basicstyle=\small\ttfamily,
+  backgroundcolor=\color{codebackground},
+  commentstyle=\color{codecomment},
+  keywordstyle=\color{codekeyword},
+  numbers=left,
+  numberstyle=\tiny,
+  numbersep=7pt,
+  frame=single,
+  breaklines=true,
+  keepspaces=true,
+  showstringspaces=false,
+  tabsize=4,
+  captionpos=b
+}
+
+\usepackage{caption}
+\DeclareCaptionLabelSeparator{normdash}{\space--\space}
+\captionsetup{font=normalsize,labelfont=normalfont,labelsep=normdash}
+\renewcommand{\figurename}{Рисунок}
+\captionsetup[figure]{name=Рисунок,justification=centering,singlelinecheck=true}
+\captionsetup[table]{justification=raggedleft,singlelinecheck=false,position=above}
+\counterwithin{figure}{section}
+\counterwithin{table}{section}
+
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc}

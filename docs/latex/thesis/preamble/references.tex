@@ -1,0 +1,77 @@
+\usepackage{csquotes}
+\usepackage[
+  backend=biber,
+  style=gost-numeric,
+  sorting=ru-then-en,
+  sortlocale=ru_RU,
+  sortcites=true,
+  maxbibnames=4,
+  minbibnames=4,
+  autolang=other
+]{biblatex}
+\DeclareSortingTemplate{ru-then-en}{
+  \sort{\field{presort}}
+  \sort{\field{sortkey}}
+  \sort{\field{year}}
+}
+% The FIOU guide requires surname-first author names with a comma.
+\renewcommand*{\revsdnamepunct}{\addcomma}
+% The local bibliography examples use regular type for author names.
+\renewcommand*{\mkbibhdnamefamily}[1]{#1}
+\renewcommand*{\mkbibhdnamegiven}[1]{#1}
+\renewcommand*{\mkbibhdnameprefix}[1]{#1}
+\renewcommand*{\mkbibhdnamesuffix}[1]{#1}
+% Use one date format for electronic sources regardless of the source language.
+\renewbibmacro*{urldate}{%
+  \mkbibparens{дата обращения: \thefield{urlday}.\thefield{urlmonth}.\thefield{urlyear}}\addperiod}
+\renewbibmacro*{url+urldate}{%
+  \usebibmacro{url}%
+  \iffieldundef{urlyear}{}{\addspace\usebibmacro{urldate}}}
+\DefineBibliographyStrings{english}{andothers={и др.}}
+\DefineBibliographyStrings{russian}{andothers={и др.}}
+% Use the dash before the access-medium designation, as in the local examples.
+\renewbibmacro*{url+urldate+note}{%
+  \ifboolexpr{
+    test {\ifentrytype{online}}
+    or
+    ( test \ifcitation and togl {cbx:url} )
+    or
+    ( not test \ifcitation and togl {bbx:url} )
+  }
+    {\usebibmacro{url+urldate}}
+    {}%
+  \setunit*{\addspace\textendash\space}%
+  \printfield{note}}
+% Numbered bibliography with the GOST author-repetition rules.
+% The stock gostbibliography environment omits labels, while the local guide
+% requires numbered entries and numeric in-text citations.
+\defbibenvironment{gostnumberedbibliography}
+  {\raggedright\list
+     {\printtext[labelnumberwidth]{%
+        \printfield{labelprefix}%
+        \printfield{labelnumber}}}
+     {\toggletrue{bbx:gostbibliography}%
+      \renewcommand*{\revsdnamepunct}{\addcomma}%
+      \renewcommand*{\labelnamepunct}{\addperiod\space}%
+      \setlength{\labelwidth}{\labelnumberwidth}%
+      \setlength{\leftmargin}{\labelwidth}%
+      \setlength{\labelsep}{\biblabelsep}%
+      \addtolength{\leftmargin}{\labelsep}%
+      \setlength{\itemsep}{0pt}%
+      \setlength{\parsep}{\bibparsep}%
+      \renewcommand*{\makelabel}[1]{\hss##1}}}
+  {\endlist}
+  {\item}
+\addbibresource{references.bib}
+
+\usepackage{hyperref}
+\hypersetup{
+  colorlinks=false,
+  hidelinks,
+  pdftitle={Оптимизация гиперпараметров решателя для задач смешанного целочисленного линейного программирования},
+  pdfauthor={Автор курсовой работы},
+  pdfsubject={Курсовая работа по прикладной математике и информатике},
+  pdfkeywords={MILP, SCIP, MIPLIB, оптимизация гиперпараметров}
+}
+\usepackage{bookmark}
+\usepackage[capitalise,noabbrev]{cleveref}

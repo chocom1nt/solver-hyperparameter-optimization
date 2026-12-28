@@ -1,0 +1,1 @@
+-e .[dev,scip,highs,notebooks]

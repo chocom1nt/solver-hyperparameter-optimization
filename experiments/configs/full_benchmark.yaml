@@ -1,0 +1,23 @@
+name: "SCIP default baseline - MIPLIB 2017 training split"
+experiment_id: "scip-default-miplib2017-v2"
+seed: 42
+
+tasks:
+  source: "data/raw"
+  split_file: "data/splits/train.csv"
+  filter: {}
+
+evaluation:
+  time_limit: 300
+  memory_limit_mb: 4096
+  threads: 1
+
+solvers:
+  - name: "SCIP_DEFAULT"
+    class: "ScipSolver"
+    repetitions: 3
+    parameters: {}
+
+output:
+  format: "sqlite"
+  path: "data/results/baseline_miplib2017.sqlite"

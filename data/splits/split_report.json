@@ -1,0 +1,21 @@
+{
+  "seed": 42,
+  "fractions_requested": {
+    "train": 0.6,
+    "validation": 0.2,
+    "test": 0.2
+  },
+  "counts_actual": {
+    "train": 144,
+    "validation": 48,
+    "test": 48
+  },
+  "groups_actual": {
+    "train": 125,
+    "validation": 41,
+    "test": 41
+  },
+  "group_column": "family",
+  "group_strategy": "grouped_by_family",
+  "created_at_utc": "2026-12-28T12:05:21.114477+00:00"
+}
