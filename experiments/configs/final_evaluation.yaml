@@ -1,0 +1,31 @@
+name: "Final held-out evaluation: SCIP default vs selected configuration"
+experiment_id: "miplib2017-v2-final-evaluation"
+seed: 42
+
+tasks:
+  source: "data/raw"
+  split_file: "data/splits/test.csv"
+  filter: {}
+
+evaluation:
+  time_limit: 300
+  memory_limit_mb: 4096
+  threads: 1
+
+solvers:
+  - name: "SCIP_DEFAULT"
+    class: "ScipSolver"
+    repetitions: 3
+    parameters: {}
+  # Replace the placeholder values with parameters from best_optuna_config.yaml.
+  - name: "SCIP_TUNED"
+    class: "ScipSolver"
+    repetitions: 3
+    parameters:
+      presolving/maxrounds: 5
+      heuristics/coefdiving/freq: 10
+      branching/preferbinary: true
+
+output:
+  format: "sqlite"
+  path: "data/results/final_evaluation.sqlite"
