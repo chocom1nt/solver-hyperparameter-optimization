@@ -15,7 +15,7 @@
 \node[block,right=of source] (prep) {Подготовка данных\\и структурные признаки};
 \node[block,right=of prep] (config) {YAML-конфигурация\\и протокол};
 \node[block,below=of config] (runner) {Менеджер\\экспериментов};
-\node[block,left=of модуль запуска] (solver) {Адаптеры решателей\\SCIP / HiGHS};
+\node[block,left=of runner] (solver) {Адаптеры решателей\\SCIP / HiGHS};
 \node[block,left=of solver] (storage) {CSV / SQLite\\и паспорт запуска};
 \node[block,below=of solver] (analysis) {Метрики, профили\\и визуализации};
 \node[block,right=of analysis] (hpo) {Поиск параметров\\Grid / Random / Optuna};
@@ -26,7 +26,7 @@
 \draw[arrow] (solver) -- (storage);
 \draw[arrow] (storage) -- (analysis);
 \draw[arrow] (analysis) -- (hpo);
-\draw[arrow] (hpo.east) -- ++(8mm,0) |- (модуль запуска.east);
+\draw[arrow] (hpo.east) -- ++(8mm,0) |- (runner.east);
 \end{tikzpicture}
 \caption{Общая архитектура экспериментальной системы}
 \label{fig:system-architecture}
