@@ -1,0 +1,82 @@
+{
+  "validation": {
+    "data_dir": "data/raw",
+    "manifest_path": "data/metadata/miplib2017_benchmark_v2.test",
+    "expected_instances": 240,
+    "present_files": 240,
+    "present_unique_names": 240,
+    "missing_instances": [],
+    "unexpected_instances": [],
+    "duplicate_contents": [],
+    "file_errors": [],
+    "validated_at_utc": "2026-12-28T12:04:59.336596+00:00"
+  },
+  "features_rows": 240,
+  "valid_feature_rows": 240,
+  "feature_errors": 0,
+  "feature_columns": [
+    "name",
+    "num_vars",
+    "num_binary",
+    "num_integer",
+    "num_continuous",
+    "num_constraints",
+    "num_eq_constraints",
+    "num_le_constraints",
+    "num_ge_constraints",
+    "num_nonzeros",
+    "matrix_density",
+    "row_nnz_mean",
+    "row_nnz_max",
+    "row_nnz_p95",
+    "col_nnz_mean",
+    "col_nnz_max",
+    "obj_sense",
+    "num_rhs_values",
+    "num_finite_lower_bounds",
+    "num_finite_upper_bounds",
+    "matrix_coeff_abs_min",
+    "matrix_coeff_abs_mean",
+    "matrix_coeff_abs_max",
+    "objective_coeff_abs_min",
+    "objective_coeff_abs_mean",
+    "objective_coeff_abs_max",
+    "rhs_abs_min",
+    "rhs_abs_mean",
+    "rhs_abs_max",
+    "path",
+    "size_bytes",
+    "sha256_uncompressed",
+    "feature_extractor_version",
+    "in_manifest",
+    "feature_error",
+    "sha256_compressed",
+    "family"
+  ],
+  "split": {
+    "seed": 42,
+    "fractions_requested": {
+      "train": 0.6,
+      "validation": 0.2,
+      "test": 0.2
+    },
+    "counts_actual": {
+      "train": 144,
+      "validation": 48,
+      "test": 48
+    },
+    "groups_actual": {
+      "train": 125,
+      "validation": 41,
+      "test": 41
+    },
+    "group_column": "family",
+    "group_strategy": "grouped_by_family",
+    "created_at_utc": "2026-12-28T12:05:00.025059+00:00"
+  },
+  "outputs": {
+    "inventory": "data/processed/inventory.csv",
+    "features": "data/processed/features.csv",
+    "splits_dir": "data/splits"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "source_url": "https://miplib.zib.de/set_benchmark.html",
+  "source_file": null,
+  "retrieved_at_utc": "2026-12-28T12:04:53.092841+00:00",
+  "rows": 240,
+  "columns": [
+    "name",
+    "family"
+  ],
+  "missing_group_policy": "ungrouped instances are singleton families"
+}
