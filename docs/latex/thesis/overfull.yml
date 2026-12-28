@@ -1,0 +1,11 @@
+# Настройки preflight-проверки отчёта через Amet13/overfull.
+# Сборка выполняется отдельно через scripts/build_latex.py / latexmk.
+main: main.tex
+jobname: main
+bib: [references.bib]
+profile: thesis
+checks: [build, output, references]
+references:
+  requireCite: false
+build:
+  engine: latexmk
