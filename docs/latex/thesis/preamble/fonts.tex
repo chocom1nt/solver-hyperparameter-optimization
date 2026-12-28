@@ -1,0 +1,23 @@
+% Adapted from Amet13/overfull thesis template.
+% FIOU-compatible font selection: prefer Times New Roman; use metric-compatible
+% TeX Gyre Termes/Tinos when the required system font is unavailable.
+% Norm-control oriented preamble for LuaLaTeX.
+% The project prefers Times New Roman; Tinos/TeX Gyre Termes are fallbacks for CI.
+\usepackage{fontspec}
+\defaultfontfeatures{Ligatures=TeX}
+% Use Times New Roman when installed; Tinos is the reproducible fallback
+% used in CI and in environments without the Microsoft font.
+\IfFontExistsTF{Times New Roman}
+  {\setmainfont{Times New Roman}}
+  {\setmainfont{Tinos}}
+% Use a TeX-distributed monospaced font to avoid machine-dependent font lookup.
+\setmonofont{Latin Modern Mono}
+
+\usepackage{polyglossia}
+\setdefaultlanguage{russian}
+\setotherlanguage{english}
+
+\usepackage{mathtools,amssymb,amsfonts}
+\usepackage{unicode-math}
+\setmathfont{Latin Modern Math}
+\numberwithin{equation}{section}

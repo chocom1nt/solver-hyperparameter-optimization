@@ -1,0 +1,19 @@
+% !TEX TS-program = lualatex
+\documentclass[a4paper,14pt,oneside,openany]{extreport}
+\input{preamble}
+\input{frontmatter/metadata}
+
+\begin{document}
+\input{frontmatter/title}
+\setcounter{page}{2}
+\input{frontmatter/task}
+
+% Титульный лист и два листа задания учитываются в пагинации;
+% содержание начинается с четвёртой страницы.
+\begin{singlespace}
+\tableofcontents
+\end{singlespace}
+
+\input{chapters/abstract}
+\input{document-body}
+\end{document}

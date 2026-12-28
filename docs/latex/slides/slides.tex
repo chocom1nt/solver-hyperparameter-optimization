@@ -1,0 +1,87 @@
+\begin{frame}
+    \titlepage
+\end{frame}
+
+\begin{frame}{Цель исследования}
+    \begin{block}{Исследовательская цель}
+        Разработать и исследовать метод автоматической настройки параметров
+        SCIP для повышения эффективности решения задач MILP.
+    \end{block}
+    \begin{itemize}
+        \item один универсальный набор параметров;
+        \item портфель конфигураций для разных групп задач;
+        \item адаптивный выбор конфигурации по признакам новой задачи.
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Почему важна корректность экспериментального ядра?}
+    \begin{itemize}
+        \item SCIP возвращает статусы в нормализуемом строковом формате;
+        \item допустимое решение не означает доказанную оптимальность;
+        \item невалидный параметр нельзя молча игнорировать;
+        \item время, память и число потоков должны быть одинаковыми;
+        \item все исходные запуски должны сохраняться.
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Что входит в результат запуска?}
+    \small
+    \begin{tabular}{ll}
+        \toprule
+        Поле & Назначение \\
+        \midrule
+        status & Статус SCIP \\
+        has\_solution & Найден допустимый incumbent \\
+        is\_optimal & Доказана оптимальность \\
+        objective & Значение целевой функции \\
+        primal / dual bound & Границы оптимального значения \\
+        gap & Относительный разрыв \\
+        solve\_time, wall\_time & Время решения и полное время \\
+        nodes, solutions\_count & Статистика поиска \\
+        \bottomrule
+    \end{tabular}
+\end{frame}
+
+\begin{frame}{Метрика сравнения}
+    Для фиксированного лимита $T$ используется PAR-10:
+    \[
+        \operatorname{PAR10}_i =
+        \begin{cases}
+            t_i, & \text{если получено доказательство},\\
+            10T, & \text{иначе}.
+        \end{cases}
+    \]
+    \begin{block}{Ключевой принцип}
+        Сравниваем конфигурации на одинаковом наборе задач при одинаковых
+        ресурсных ограничениях.
+    \end{block}
+\end{frame}
+
+\begin{frame}{Результат первого спринта и следующий шаг}
+    \begin{columns}[T]
+        \column{0.48\textwidth}
+        \textbf{Первый спринт}
+        \begin{itemize}
+            \item строгая установка параметров;
+            \item нормализация статусов;
+            \item расширенная статистика;
+            \item PAR-10;
+            \item тесты и changelog.
+        \end{itemize}
+        \column{0.48\textwidth}
+        \textbf{Следующий этап}
+        \begin{itemize}
+            \item интеграционный тест SCIP;
+            \item загрузка MIPLIB 2017;
+            \item извлечение признаков;
+            \item baseline на реальных экземплярах.
+        \end{itemize}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Обсуждение}
+    \centering
+    {\Huge Спасибо за внимание!\par}
+    \vspace{1cm}
+    {\Large Вопросы и замечания\par}
+\end{frame}
