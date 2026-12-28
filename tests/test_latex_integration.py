@@ -3,6 +3,8 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
+import yaml
+
 from scripts import build_latex
 
 
@@ -69,3 +71,11 @@ def test_build_report_fails_when_latexmk_missing(tmp_path, monkeypatch):
         assert "latexmk" in str(exc)
     else:
         raise AssertionError("Expected a helpful error if LaTeX tools are unavailable")
+
+
+def test_overfull_config_uses_supported_build_engine():
+    config_path = build_latex.TEX_ROOT / "overfull.yml"
+    config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+
+    assert config["main"] == "main.tex"
+    assert config["build"]["engine"] in {"auto", "local", "docker"}

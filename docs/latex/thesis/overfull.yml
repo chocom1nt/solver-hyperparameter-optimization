@@ -1,5 +1,6 @@
 # Настройки preflight-проверки отчёта через Amet13/overfull.
-# Сборка выполняется отдельно через scripts/build_latex.py / latexmk.
+# GitHub Actions уже собирает main.tex в контейнере с TeX Live;
+# Overfull использует локальные инструменты этого контейнера.
 main: main.tex
 jobname: main
 bib: [references.bib]
@@ -8,4 +9,4 @@ checks: [build, output, references]
 references:
   requireCite: false
 build:
-  engine: latexmk
+  engine: local
