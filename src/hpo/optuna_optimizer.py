@@ -1,37 +1,48 @@
-"""Optuna-based hyperparameter optimization for SCIP.
-
-This module provides a lightweight integration:
-it samples parameter combinations from a categorical search space and evaluates
-them by running SCIP on a subset of tasks.
-"""
+"""Optuna-based tuning of SCIP parameters using a fixed PAR-10 budget."""
 
 from __future__ import annotations
 
+import hashlib
+import math
 from typing import Any, Callable
 
-import numpy as np
 import optuna
 
-from src.solvers.base_solver import BaseSolver
+from milp_tuner.solvers.base_solver import BaseSolver
+
+_PROVEN_STATUSES = {"optimal", "infeasible", "unbounded", "inforunbd"}
 
 
-def _suggest_params(trial: optuna.trial.Trial, search_space: dict[str, dict[str, Any]]) -> dict[str, Any]:
-    """Suggest one parameter set for a trial.
+def par10_score(
+    outputs: list[dict[str, Any]],
+    time_limit: float,
+) -> float:
+    """Return mean PAR-10 over all evaluated instances."""
+    if not outputs:
+        raise ValueError("PAR-10 requires at least one solver output")
+    if not math.isfinite(time_limit) or time_limit <= 0:
+        raise ValueError("time_limit must be finite and positive")
 
-    Args:
-        trial: Optuna trial object.
-        search_space: A search space definition as produced by `build_search_space`.
+    penalty = 10.0 * float(time_limit)
+    scores: list[float] = []
+    for output in outputs:
+        status = str(output.get("status", "")).strip().lower()
+        is_proven = output.get("is_proven", status in _PROVEN_STATUSES)
+        raw_time = output.get("solve_time", output.get("wall_time"))
 
-    Returns:
-        Suggested parameters for the current trial.
-    """
+        try:
+            elapsed = float(raw_time)
+        except (TypeError, ValueError):
+            elapsed = penalty
 
-    params: dict[str, Any] = {}
-    for key, spec in search_space.items():
-        if spec.get("type") != "categorical":
-            raise ValueError(f"Unsupported search space type: {spec}")
-        params[key] = trial.suggest_categorical(key, spec["choices"])
-    return params
+        if not math.isfinite(elapsed) or elapsed < 0:
+            elapsed = penalty
+
+        # ! Non-proven runs always receive the same fixed-budget penalty.
+        score = min(elapsed, penalty) if bool(is_proven) else penalty
+        scores.append(score)
+
+    return sum(scores) / len(scores)
 
 
 def run_optuna_for_scip(
@@ -40,60 +51,83 @@ def run_optuna_for_scip(
     search_space: dict[str, dict[str, Any]],
     n_trials: int = 20,
     metric_fn: Callable[[list[dict[str, Any]]], float] | None = None,
-    seed: int | None = None,
+    seed: int | None = 42,
+    time_limit: float = 300.0,
+    timeout: float | None = None,
+    storage: str | None = None,
+    study_name: str = "scip_parameter_tuning",
+    load_if_exists: bool = True,
+    memory_limit_mb: float | None = None,
+    threads: int = 1,
 ) -> optuna.study.Study:
-    """Run Optuna to find good SCIP parameters.
-
-    Args:
-        solver: Solver wrapper implementing `solve`.
-        tasks: List of task paths used for evaluation.
-        search_space: Output of `build_search_space()`.
-        n_trials: Number of Optuna trials.
-        metric_fn: Metric function that maps a list of solver outputs into a scalar.
-                   Defaults to mean `wall_time` over solved runs (inf if none solved).
-        seed: Optional random seed for reproducibility.
-
-    Returns:
-        Optuna study instance.
-    """
-
-    if metric_fn is None:
-
-        def metric_fn_default(outputs: list[dict[str, Any]]) -> float:
-            times = [
-                float(o["wall_time"])
-                for o in outputs
-                if bool(o.get("solved")) and o.get("wall_time") is not None
-            ]
-            if not times:
-                return float("inf")
-            return float(np.mean(times))
-
-        metric_fn = metric_fn_default
+    """Tune parameters on a fixed task set and fixed resource budget."""
+    if not tasks:
+        raise ValueError("At least one task is required")
+    if n_trials < 1:
+        raise ValueError("n_trials must be positive")
+    if not math.isfinite(time_limit) or time_limit <= 0:
+        raise ValueError("time_limit must be finite and positive")
+    if "limits/time" in search_space:
+        raise ValueError(
+            "limits/time is a fixed budget and cannot be optimized"
+        )
 
     def objective(trial: optuna.trial.Trial) -> float:
-        """Optuna objective: minimize mean runtime over evaluation tasks."""
-        params = _suggest_params(trial, search_space)
-
-        time_limit = None
-        params_for_solver = dict(params)
-        if "limits/time" in params_for_solver:
-            try:
-                time_limit_val = float(params_for_solver.pop("limits/time"))
-                if time_limit_val > 0:
-                    time_limit = time_limit_val
-            except Exception:
-                # Keep original parameter if parsing fails.
-                pass
-
+        params = {
+            key: trial.suggest_categorical(key, list(spec["choices"]))
+            for key, spec in search_space.items()
+        }
         outputs = []
-        for task_path in tasks:
-            out = solver.solve(task_path, params_for_solver, time_limit=time_limit)
-            outputs.append(out)
-        return float(metric_fn(outputs))
+        for task in tasks:
+            # * Use the same seed for an instance across trials. This reduces
+            # * noise from randomized search decisions during HPO comparisons.
+            digest = hashlib.sha256(task.encode("utf-8")).digest()
+            task_seed = int(
+                (int(seed or 0) + int.from_bytes(digest[:4], "big"))
+                % (2**31 - 1)
+            )
+            outputs.append(
+                solver.solve(
+                    task,
+                    params,
+                    time_limit=time_limit,
+                    seed=task_seed,
+                    memory_limit_mb=memory_limit_mb,
+                    threads=threads,
+                )
+            )
 
-    sampler = optuna.samplers.TPESampler(seed=seed)
-    study = optuna.create_study(direction="minimize", sampler=sampler)
-    study.optimize(objective, n_trials=n_trials)
+        trial.set_user_attr(
+            "run_summaries",
+            [
+                {
+                    "task": task,
+                    "status": output.get("status"),
+                    "solve_time": output.get("solve_time"),
+                    "wall_time": output.get("wall_time"),
+                    "objective": output.get("objective"),
+                    "gap": output.get("gap"),
+                    "is_proven": output.get("is_proven"),
+                    "has_solution": output.get("has_solution"),
+                    "error": output.get("error"),
+                }
+                for task, output in zip(tasks, outputs, strict=True)
+            ],
+        )
+
+        value = metric_fn(outputs) if metric_fn else par10_score(
+            outputs,
+            time_limit,
+        )
+        value = float(value)
+        return value if math.isfinite(value) else 10.0 * time_limit
+
+    study = optuna.create_study(
+        study_name=study_name,
+        storage=storage,
+        direction="minimize",
+        sampler=optuna.samplers.TPESampler(seed=seed),
+        load_if_exists=bool(storage) and load_if_exists,
+    )
+    study.optimize(objective, n_trials=n_trials, timeout=timeout)
     return study
-

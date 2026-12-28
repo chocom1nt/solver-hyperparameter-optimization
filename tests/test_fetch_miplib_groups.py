@@ -14,7 +14,6 @@ from scripts.fetch_miplib_groups import (
     save_groups,
 )
 
-
 HTML = """\
 <html>
   <body>

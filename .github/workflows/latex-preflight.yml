@@ -29,6 +29,9 @@ jobs:
           root_file: main.tex
           working_directory: docs/latex/thesis
           latexmk_use_lualatex: true
+          # unicode-math explicitly loads Latin Modern Math; install its font
+          # package rather than relying on a minimal TeX Live image.
+          pre_compile: tlmgr install lm-math
           args: "-file-line-error -halt-on-error -interaction=nonstopmode"
 
       - name: Check PDF, build log and bibliography with Overfull

@@ -81,7 +81,7 @@ def extract_metadata(mps_file: str) -> dict[str, Any]:
         obj_sense = "min"
         try:
             with open(
-                unpacked_path, "rt", encoding="utf-8", errors="ignore"
+                unpacked_path, encoding="utf-8", errors="ignore"
             ) as f:
                 for _ in range(500):
                     line = f.readline()

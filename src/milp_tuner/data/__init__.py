@@ -1,6 +1,6 @@
 """Dataset utilities with lightweight imports."""
 
-from .task_loader import load_tasks, discover_tasks
+from .task_loader import discover_tasks, load_tasks
 
 __all__ = ["extract_metadata", "load_tasks", "discover_tasks"]
 

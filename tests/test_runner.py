@@ -22,6 +22,7 @@ def test_time_limit_cannot_be_a_search_parameter():
 
 def test_experiment_runner_records_seeds_and_run_ids(tmp_path, monkeypatch):
     import csv
+
     from milp_tuner import solvers
     from milp_tuner.experiment.runner import ExperimentRunner
 

@@ -39,28 +39,49 @@ def build_report(
     job_name = Path(source_name).stem
     # Remove stale auxiliary files so old citations or labels cannot leak into a rebuild.
     clean_command = ["latexmk", "-C", source_name]
-    subprocess.run(clean_command, cwd=TEX_ROOT, check=True)
+    # The cleanup command prints latexmk's default DVI target even though it
+    # does not compile anything. Keep that housekeeping output out of the log.
+    subprocess.run(
+        clean_command,
+        cwd=TEX_ROOT,
+        check=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.STDOUT,
+    )
 
     # Use a fixed compilation sequence instead of latexmk's automatic rerun
     # detection. The number of passes is deterministic and prevents a stale
     # auxiliary file from triggering an unnecessarily long rebuild.
     lualatex = [
         "lualatex",
-        "-interaction=batchmode",
+        "-interaction=nonstopmode",
         "-halt-on-error",
         "-file-line-error",
         "-synctex=0",
         source_name,
     ]
     commands = [
-        lualatex,
-        ["biber", job_name],
-        lualatex,
-        lualatex,
+        (lualatex, TEX_ROOT / f"{job_name}.log"),
+        (["biber", job_name], TEX_ROOT / f"{job_name}.blg"),
+        (lualatex, TEX_ROOT / f"{job_name}.log"),
+        (lualatex, TEX_ROOT / f"{job_name}.log"),
     ]
-    for command in commands:
-        print("$ " + " ".join(command))
-        subprocess.run(command, cwd=TEX_ROOT, check=True)
+    for command, log_path in commands:
+        print("$ " + " ".join(command), flush=True)
+        try:
+            subprocess.run(command, cwd=TEX_ROOT, check=True)
+        except subprocess.CalledProcessError:
+            if log_path.is_file():
+                log_lines = log_path.read_text(
+                    encoding="utf-8", errors="replace"
+                ).splitlines()
+                print(
+                    f"\n--- Последние 80 строк {log_path.name} ---",
+                    file=sys.stderr,
+                )
+                print("\n".join(log_lines[-80:]), file=sys.stderr)
+                print(f"--- конец {log_path.name} ---", file=sys.stderr)
+            raise
 
     built_pdf = TEX_ROOT / f"{job_name}.pdf"
     if not built_pdf.is_file():

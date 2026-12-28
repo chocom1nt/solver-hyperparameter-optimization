@@ -14,7 +14,7 @@ def test_build_report_uses_full_entrypoint_and_copies_pdf(tmp_path, monkeypatch)
     monkeypatch.setattr(build_latex.shutil, "which", lambda _: "/usr/bin/fake-tool")
     calls = []
 
-    def fake_run(command, *, cwd, check):
+    def fake_run(command, *, cwd, check, **kwargs):
         calls.append((command, cwd, check))
         (Path(cwd) / "main.pdf").write_bytes(b"%PDF-1.7\nminimal test pdf")
         return subprocess.CompletedProcess(command, 0)
@@ -28,6 +28,7 @@ def test_build_report_uses_full_entrypoint_and_copies_pdf(tmp_path, monkeypatch)
     assert len(calls) == 5
     assert calls[0][0][:2] == ["latexmk", "-C"]
     assert calls[1][0][0] == "lualatex"
+    assert "-interaction=nonstopmode" in calls[1][0]
     assert calls[2][0] == ["biber", "main"]
     assert calls[3][0][0] == "lualatex"
     assert calls[4][0][-1] == "main.tex"
@@ -43,7 +44,7 @@ def test_build_report_uses_body_entrypoint_without_frontmatter(tmp_path, monkeyp
     monkeypatch.setattr(build_latex.shutil, "which", lambda _: "/usr/bin/fake-tool")
     calls = []
 
-    def fake_run(command, *, cwd, check):
+    def fake_run(command, *, cwd, check, **kwargs):
         calls.append(command)
         (Path(cwd) / "main-no-frontmatter.pdf").write_bytes(b"%PDF-1.7\nbody only")
         return subprocess.CompletedProcess(command, 0)

@@ -14,7 +14,6 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import TextIO
 
-
 _SECTION_NAMES = {
     "NAME",
     "ROWS",
@@ -39,7 +38,7 @@ def _open_text(path: str | Path) -> TextIO:
     path = str(path)
     if path.lower().endswith(".gz"):
         return gzip.open(path, "rt", encoding="utf-8", errors="replace")
-    return open(path, "rt", encoding="utf-8", errors="replace")
+    return open(path, encoding="utf-8", errors="replace")
 
 
 def _finite_abs_stats(

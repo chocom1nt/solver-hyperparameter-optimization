@@ -102,6 +102,7 @@ def test_prepare_dataset_writes_features_and_splits(tmp_path):
 
 def test_safe_zip_extraction_uses_manifest_allowlist(tmp_path):
     import zipfile
+
     from scripts.download_miplib import safe_extract_benchmark
     archive = tmp_path / "benchmark.zip"
     manifest = tmp_path / "manifest.test"

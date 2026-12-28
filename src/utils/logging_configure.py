@@ -7,7 +7,6 @@ console and a rotating log file.
 from __future__ import annotations
 
 import logging
-import os
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -93,7 +92,7 @@ class LoggingContext:
         self.level = level
         self.original_level: int | None = None
 
-    def __enter__(self) -> "LoggingContext":
+    def __enter__(self) -> LoggingContext:
         root_logger = logging.getLogger()
         self.original_level = root_logger.level
         root_logger.setLevel(self.level)

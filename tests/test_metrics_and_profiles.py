@@ -3,7 +3,12 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
-from milp_tuner.analysis.metrics import gap, par10_from_frame, success_rate, resolved_rate
+from milp_tuner.analysis.metrics import (
+    gap,
+    par10_from_frame,
+    resolved_rate,
+    success_rate,
+)
 from milp_tuner.analysis.performance_profiles import performance_profile
 
 

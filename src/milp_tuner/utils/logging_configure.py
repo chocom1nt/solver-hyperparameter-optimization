@@ -92,7 +92,7 @@ class LoggingContext:
         self.level = level
         self.original_level: int | None = None
 
-    def __enter__(self) -> "LoggingContext":
+    def __enter__(self) -> LoggingContext:
         root_logger = logging.getLogger()
         self.original_level = root_logger.level
         root_logger.setLevel(self.level)
