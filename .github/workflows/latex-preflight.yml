@@ -26,11 +26,20 @@ jobs:
       - name: Build report with LuaLaTeX and Biber
         uses: xu-cheng/latex-action@v4
         with:
-          root_file: main-from-toc.tex
+          root_file: main.tex
           working_directory: docs/latex/thesis
           latexmk_use_lualatex: true
-          args: "-file-line-error -halt-on-error -interaction=nonstopmode"
+          # unicode-math explicitly loads Latin Modern Math; install its font
+          # package rather than relying on a minimal TeX Live image.
           pre_compile: tlmgr update --self && tlmgr install lm-math
+          args: "-pdf -file-line-error -halt-on-error -interaction=nonstopmode"
+
+      - name: Verify LaTeX build outputs
+        shell: bash
+        run: |
+          test -s docs/latex/thesis/main.pdf
+          test -s docs/latex/thesis/main.log
+          ls -lh docs/latex/thesis/main.pdf docs/latex/thesis/main.log
 
       - name: Check PDF, build log and bibliography with Overfull
         uses: amet13/overfull@v0
