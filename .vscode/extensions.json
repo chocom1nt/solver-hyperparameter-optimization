@@ -1,0 +1,12 @@
+{
+    "recommendations": [
+        "ms-python.python",
+        "ms-python.vscode-pylance",
+        "charliermarsh.ruff",
+                "aaron-bond.better-comments",
+        "james-yu.latex-workshop",
+        "valentjn.vscode-ltex",
+        "editorconfig.editorconfig",
+        "davidanson.vscode-markdownlint"
+    ]
+}

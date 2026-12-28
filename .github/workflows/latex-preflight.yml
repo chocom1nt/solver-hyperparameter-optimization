@@ -1,0 +1,51 @@
+name: LaTeX report preflight
+
+on:
+  push:
+    paths:
+      - "docs/latex/thesis/**"
+      - "scripts/build_latex.py"
+      - ".github/workflows/latex-preflight.yml"
+  pull_request:
+    paths:
+      - "docs/latex/thesis/**"
+      - "scripts/build_latex.py"
+      - ".github/workflows/latex-preflight.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Build report with LuaLaTeX and Biber
+        uses: xu-cheng/latex-action@v4
+        with:
+          root_file: main.tex
+          working_directory: docs/latex/thesis
+          latexmk_use_lualatex: true
+          args: "-file-line-error -halt-on-error -interaction=nonstopmode"
+
+      - name: Check PDF, build log and bibliography with Overfull
+        uses: amet13/overfull@v0
+        with:
+          working-directory: docs/latex/thesis
+          checks: build,output,references
+          profile: thesis
+          pdf: main.pdf
+          log: main.log
+          bib: references.bib
+          aux: main.aux
+          fail-on: error
+
+      - name: Upload report PDF
+        uses: actions/upload-artifact@v6
+        with:
+          name: coursework-report
+          path: docs/latex/thesis/main.pdf
+          if-no-files-found: error
