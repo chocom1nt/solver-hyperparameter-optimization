@@ -112,7 +112,7 @@ def run_optuna_for_scip(
                     "has_solution": output.get("has_solution"),
                     "error": output.get("error"),
                 }
-                for task, output in zip(tasks, outputs)
+                for task, output in zip(tasks, outputs, strict=True)
             ],
         )
 

@@ -13,8 +13,11 @@ from importlib import import_module, metadata
 from pathlib import Path
 from typing import Any
 
-from milp_tuner.data.task_loader import select_tasks, task_name_from_path
+import pandas as pd
+
+from milp_tuner.data.task_loader import load_tasks, task_name_from_path
 from milp_tuner.experiment.result_writer import ResultWriter
+from milp_tuner.solvers.base_solver import BaseSolver
 
 logger = logging.getLogger(__name__)
 
@@ -35,7 +38,7 @@ def expand_param_grid(parameters: dict[str, Any]) -> list[dict[str, Any]]:
         raise ValueError("Every parameter must have at least one candidate value")
 
     return [
-        dict(zip(keys, values))
+        dict(zip(keys, values, strict=True))
         for values in itertools.product(*choices)
     ] or [{}]
 
@@ -92,7 +95,6 @@ class ExperimentRunner:
         self.tasks_sample_seed = int(
             tasks_config.get("sample_seed", config.get("seed", 42))
         )
-        self.tasks_selection = str(tasks_config.get("selection", "random"))
         split_file = tasks_config.get("split_file")
         self.tasks_split_file = self._resolve_path(split_file) if split_file else None
 
@@ -126,15 +128,37 @@ class ExperimentRunner:
         return (self.root_dir / candidate).resolve()
 
     def _select_tasks(self) -> list[str]:
-        return select_tasks(
+        tasks = load_tasks(
             str(self.tasks_source),
             self.tasks_filter,
-            split_file=str(self.tasks_split_file) if self.tasks_split_file else None,
-            limit=self.tasks_limit,
-            sample_seed=self.tasks_sample_seed,
-            selection=self.tasks_selection,
             strict_filters=bool(self.config.get("strict_filters", False)),
         )
+
+        if self.tasks_split_file is not None:
+            if not self.tasks_split_file.exists():
+                raise FileNotFoundError(
+                    f"Requested split file does not exist: {self.tasks_split_file}"
+                )
+            split_frame = pd.read_csv(self.tasks_split_file)
+            if "name" not in split_frame.columns:
+                raise ValueError("Split file must contain a 'name' column")
+            split_names = set(split_frame["name"].astype(str))
+            tasks = [
+                task
+                for task in tasks
+                if task_name_from_path(task) in split_names
+            ]
+
+        if self.tasks_limit is not None:
+            limit = int(self.tasks_limit)
+            if limit < 1:
+                raise ValueError("tasks.limit must be positive when specified")
+            if len(tasks) > limit:
+                # * Sampling is deterministic and avoids alphabetical selection bias.
+                generator = random.Random(self.tasks_sample_seed)
+                tasks = sorted(generator.sample(tasks, limit))
+
+        return tasks
 
     def run(
         self,
@@ -154,13 +178,6 @@ class ExperimentRunner:
                 raise RuntimeError(
                     f"No tasks found after filtering in {self.tasks_source}"
                 )
-            logger.info(
-                "Selected %d task(s) using '%s' selection from %s",
-                len(tasks), self.tasks_selection, self.tasks_source,
-            )
-            logger.info("Task sample: %s", ", ".join(
-                Path(task).name for task in tasks[:10]
-            ))
 
             return self._run_tasks(
                 tasks,
@@ -208,22 +225,6 @@ class ExperimentRunner:
                 "time_limit",
                 evaluation_config.get("time_limit"),
             )
-            planned_runs = len(tasks) * len(combinations) * repetitions
-            if time_limit is not None:
-                worst_case_seconds = planned_runs * float(time_limit)
-                logger.info(
-                    "Plan for %s: %d task(s) x %d configuration(s) x %d repeat(s) "
-                    "= %d run(s); worst-case solver time %.1f h at %.1f s/run",
-                    solver_name, len(tasks), len(combinations), repetitions,
-                    planned_runs, worst_case_seconds / 3600.0, float(time_limit),
-                )
-            else:
-                logger.info(
-                    "Plan for %s: %d task(s) x %d configuration(s) x %d repeat(s) "
-                    "= %d run(s); no per-instance time limit",
-                    solver_name, len(tasks), len(combinations), repetitions,
-                    planned_runs,
-                )
             memory_limit = solver_config.get(
                 "memory_limit_mb",
                 evaluation_config.get("memory_limit_mb"),

@@ -213,7 +213,7 @@ class ResultWriter:
             "timestamp": _utc_timestamp(),
         }
 
-        for key, column in zip(self.cfg.param_keys, self.param_cols):
+        for key, column in zip(self.cfg.param_keys, self.param_cols, strict=True):
             row[column] = params.get(key)
 
         if self.cfg.format == "csv":

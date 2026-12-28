@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import hashlib
 import math
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 import optuna
 
-from milp_tuner.solvers.base_solver import BaseSolver
+from src.solvers.base_solver import BaseSolver
 
 _PROVEN_STATUSES = {"optimal", "infeasible", "unbounded", "inforunbd"}
 

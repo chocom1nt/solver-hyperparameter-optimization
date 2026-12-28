@@ -15,9 +15,9 @@ from typing import Any
 
 import pandas as pd
 
-from milp_tuner.data.task_loader import load_tasks, task_name_from_path
-from milp_tuner.experiment.result_writer import ResultWriter
-from milp_tuner.solvers.base_solver import BaseSolver
+from src.data.task_loader import load_tasks, task_name_from_path
+from src.experiment.result_writer import ResultWriter
+from src.solvers.base_solver import BaseSolver
 
 logger = logging.getLogger(__name__)
 
@@ -44,9 +44,9 @@ def expand_param_grid(parameters: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def _resolve_solver_class(class_name: str) -> type:
-    package = import_module("milp_tuner.solvers")
+    package = import_module("src.solvers")
     if not hasattr(package, class_name):
-        raise ValueError(f"Solver class {class_name!r} not found in milp_tuner.solvers")
+        raise ValueError(f"Solver class {class_name!r} not found in src.solvers")
     return getattr(package, class_name)
 
 
