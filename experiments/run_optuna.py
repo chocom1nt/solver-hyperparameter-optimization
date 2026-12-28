@@ -1,135 +1,187 @@
-"""Run Optuna optimization for SCIP parameters.
-
-This script performs Bayesian optimization to find good SCIP parameter
-configurations that minimize solving time while still finding optimal
-or feasible solutions.
-"""
+"""Run an Optuna study on a reproducible subset of MILP instances."""
 
 from __future__ import annotations
 
 import argparse
-import os
+import json
+import math
 import sys
+from pathlib import Path
 
-# Ensure `coursework/` is on sys.path for `import src...`.
-coursework_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-if coursework_root not in sys.path:
-    sys.path.insert(0, coursework_root)
+import yaml
 
-import optuna
-from optuna.samplers import TPESampler
+ROOT = Path(__file__).resolve().parents[1]
+SRC = ROOT / "src"
+if str(SRC) not in sys.path:
+    sys.path.insert(0, str(SRC))
 
-from src.data.task_loader import load_tasks
-from src.experiment.config_loader import load_config
-from src.hpo.search_space import build_search_space
-from src.hpo.optuna_optimizer import run_optuna_for_scip
-from src.solvers.scip_solver import ScipSolver
+
+def _resolve_sqlite_url(url: str | None) -> str | None:
+    if not url or not url.startswith("sqlite:///"):
+        return url
+    raw = url[len("sqlite:///"):]
+    if raw == ":memory:" or Path(raw).is_absolute():
+        return url
+    path = (ROOT / raw).resolve()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    return "sqlite:///" + path.as_posix()
 
 
 def main() -> None:
-    """CLI entrypoint."""
-    parser = argparse.ArgumentParser(
-        description="Run Optuna hyperparameter optimization for SCIP"
+    from milp_tuner.data.task_loader import select_tasks, task_name_from_path
+    from milp_tuner.experiment.config_loader import load_config
+    from milp_tuner.hpo.optuna_optimizer import run_optuna_for_scip
+    from milp_tuner.hpo.search_space import build_search_space
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--config", required=True)
+    parser.add_argument("--trials", type=int, default=50)
+    parser.add_argument(
+        "--tasks", type=int, default=None,
+        help="Override tasks.limit from YAML with this many instances",
     )
     parser.add_argument(
-        "--config",
-        required=True,
-        help="Path to YAML configuration with parameters to optimize",
+        "--sample-seed", type=int, default=None,
+        help="Seed used to select the task subset",
     )
     parser.add_argument(
-        "--trials",
-        type=int,
-        default=20,
-        help="Number of Optuna trials (default: 20)",
+        "--task-selection", choices=["random", "smallest"], default=None,
+        help="Select a reproducible random subset or prioritize the smallest models",
     )
     parser.add_argument(
-        "--tasks",
-        type=int,
-        default=3,
-        help="Number of tasks to use for evaluation (default: 3)",
+        "--time-limit", type=float, default=None,
+        help="Override evaluation.time_limit (seconds)",
     )
     parser.add_argument(
         "--timeout",
-        type=int,
+        type=float,
         default=None,
-        help="Timeout in seconds per trial (default: None)",
+        help="Total study wall time in seconds",
     )
-    parser.add_argument(
-        "--seed",
-        type=int,
-        default=42,
-        help="Random seed for reproducibility (default: 42)",
-    )
+    parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
+    if args.tasks is not None and args.tasks < 1:
+        parser.error("--tasks must be at least 1")
+    if args.trials < 1:
+        parser.error("--trials must be at least 1")
+    if args.time_limit is not None and (
+        not math.isfinite(args.time_limit) or args.time_limit <= 0
+    ):
+        parser.error("--time-limit must be a finite positive number")
 
-    # Load config
-    config = load_config(args.config)
+    config_path = Path(args.config)
+    if not config_path.is_absolute():
+        candidate = (Path.cwd() / config_path).resolve()
+        config_path = (
+            candidate if candidate.exists() else (ROOT / config_path).resolve()
+        )
+    config = load_config(str(config_path))
+    solver_cfg = config["solvers"][0]
+    search_space = build_search_space(solver_cfg.get("parameters", {}))
+    if not search_space:
+        raise SystemExit("Search space is empty")
 
-    # Extract parameters to optimize
-    solver_cfg = config.get("solvers", [{}])[0]
-    parameters = solver_cfg.get("parameters", {})
-
-    # Build Optuna search space
-    search_space = build_search_space(parameters)
-    print(f"Optimizing {len(search_space)} parameters:")
-    for key, spec in search_space.items():
-        print(f"  - {key}: {spec['choices']}")
-    print()
-
-    # Load tasks (use subset for faster optimization)
-    tasks_source = config.get("tasks", {}).get("source")
-    if not os.path.isabs(tasks_source):
-        tasks_source = os.path.join(coursework_root, tasks_source)
-
-    all_tasks = load_tasks(tasks_source, config.get("tasks", {}).get("filter"))
-    if not all_tasks:
-        print("No tasks found!")
-        return
-
-    # Use subset of tasks for faster optimization
-    tasks_to_use = all_tasks[: min(args.tasks, len(all_tasks))]
-    print(f"Using {len(tasks_to_use)} tasks for optimization")
-    for t in tasks_to_use:
-        print(f"  - {os.path.basename(t)}")
-    print()
-
-    # Create solver
-    solver = ScipSolver()
-
-    # Run optimization
-    print(f"Running Optuna optimization ({args.trials} trials)...")
-    study = run_optuna_for_scip(
-        solver=solver,
-        tasks=tasks_to_use,
-        search_space=search_space,
-        n_trials=args.trials,
-        seed=args.seed,
+    tasks_cfg = config.get("tasks", {})
+    source = Path(tasks_cfg["source"])
+    if not source.is_absolute():
+        source = (ROOT / source).resolve()
+    configured_limit = tasks_cfg.get("limit")
+    task_limit = args.tasks if args.tasks is not None else configured_limit
+    sample_seed = (
+        args.sample_seed
+        if args.sample_seed is not None
+        else tasks_cfg.get("sample_seed", args.seed)
+    )
+    split_file = tasks_cfg.get("split_file")
+    if split_file:
+        split_file = Path(split_file)
+        if not split_file.is_absolute():
+            split_file = (ROOT / split_file).resolve()
+    tasks = select_tasks(
+        str(source),
+        tasks_cfg.get("filter"),
+        split_file=str(split_file) if split_file else None,
+        limit=task_limit,
+        sample_seed=int(sample_seed),
+        selection=(
+            args.task_selection
+            or str(tasks_cfg.get("selection", "random"))
+        ),
+        strict_filters=bool(config.get("strict_filters", False)),
+    )
+    if not tasks:
+        raise SystemExit(f"No tasks found in {source}")
+    selected = tasks
+    selection_name = args.task_selection or tasks_cfg.get("selection", "random")
+    print(
+        f"Selected {len(selected)} task(s) using '{selection_name}' selection: "
+        + ", ".join(task_name_from_path(task) for task in selected[:10])
     )
 
-    # Print results
-    print("\n" + "=" * 60)
-    print("OPTIMIZATION COMPLETE")
-    print("=" * 60)
+    evaluation = config.get("evaluation", {})
+    time_limit = float(
+        args.time_limit
+        if args.time_limit is not None
+        else evaluation.get("time_limit", 300)
+    )
+    optuna_cfg = config.get("optuna", {})
+    storage = _resolve_sqlite_url(
+        optuna_cfg.get("storage", "sqlite:///data/results/optuna.db")
+    )
+    study_name = str(optuna_cfg.get("study_name", "scip_parameter_tuning"))
+    worst_case_seconds = len(selected) * args.trials * time_limit
+    print(
+        f"Study budget: {args.trials} trial(s) x {len(selected)} task(s) "
+        f"x {time_limit:g} s = up to {worst_case_seconds / 3600:.2f} h "
+        "of solver time (excluding model loading and Python overhead)."
+    )
 
-    print(f"\nBest trial #{study.best_trial.number}:")
-    print(f"  Value (mean wall time): {study.best_trial.value:.2f}s")
-    print(f"  Parameters:")
-    for key, value in study.best_trial.params.items():
-        print(f"    {key}: {value}")
+    # Delay native SCIP import so --help and config validation do not require it.
+    from milp_tuner.solvers.scip_solver import ScipSolver
 
-    print(f"\nBest configuration for your YAML:")
-    print("-" * 40)
-    yaml_lines = []
-    for key, value in study.best_trial.params.items():
-        yaml_lines.append(f"  {key}: [{value}]")
-    print("parameters:")
-    print(",\n".join(yaml_lines))
-    print("-" * 40)
+    study = run_optuna_for_scip(
+        solver=ScipSolver(), tasks=selected, search_space=search_space,
+        n_trials=args.trials, seed=args.seed, time_limit=time_limit,
+        timeout=args.timeout, storage=storage, study_name=study_name,
+        load_if_exists=bool(optuna_cfg.get("load_if_exists", True)),
+        memory_limit_mb=evaluation.get("memory_limit_mb"),
+        threads=int(evaluation.get("threads", 1)),
+    )
+    out_path = Path(
+        config.get("output", {}).get(
+            "path",
+            "data/results/optuna_trials.csv",
+        )
+    )
+    if not out_path.is_absolute():
+        out_path = (ROOT / out_path).resolve()
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    trials_frame = study.trials_dataframe(
+        attrs=("number", "value", "params", "state", "user_attrs"),
+        multi_index=False,
+    )
+    trials_frame.to_csv(out_path, index=False)
 
-    print(f"\nStudy statistics:")
-    print(f"  Total trials: {len(study.trials)}")
-    print(f"  Best value: {study.best_value:.2f}")
-    print(f"  Completed trials: {sum(1 for t in study.trials if t.state == optuna.trial.TrialState.COMPLETE)}")
+    print(f"Study: {study.study_name}")
+    print(f"Trials: {len(study.trials)}")
+    if any(t.value is not None for t in study.trials):
+        print(f"Best PAR-10: {study.best_value:.3f} s")
+        print(json.dumps(study.best_params, indent=2))
+        best_path = ROOT / "data/results/best_optuna_config.yaml"
+        best_path.parent.mkdir(parents=True, exist_ok=True)
+        best_config = {
+            "study_name": study.study_name,
+            "time_limit": time_limit,
+            "best_value_par10": study.best_value,
+            "parameters": study.best_params,
+            "trial_number": study.best_trial.number,
+            "evaluation_tasks": [task_name_from_path(p) for p in selected],
+        }
+        best_path.write_text(
+            yaml.safe_dump(best_config, sort_keys=False, allow_unicode=True),
+            encoding="utf-8",
+        )
+    print(f"Trial history: {out_path}")
 
 
 if __name__ == "__main__":
